@@ -1,0 +1,44 @@
+# TeamsControl
+
+A [Hammerspoon 2](https://github.com/Hammerspoon/Hammerspoon2) Spoon. Toggle the Microsoft Teams microphone from any app, and see whether it worked.
+
+## Install
+
+Download `TeamsControl.spoon2.zip` from the
+[latest release](https://github.com/hugoh/TeamsControl.spoon2/releases/latest), unzip it, and double-click
+`TeamsControl.spoon2`.
+
+## Configure
+
+```js
+hs.spoons
+  .load("TeamsControl")
+  .start()
+  .bindHotkeys({ toggleMute: [["ctrl", "alt", "cmd"], "m"] });
+```
+
+`toggleMute()` toggles the meeting microphone from any app and says in an alert whether it worked. It returns a
+Promise that settles with the toggle, so a launcher can show that it is busy. During calls a menu bar item shows
+the state; clicking it toggles. See the [API reference](https://teamscontrol-spoon2.larve.net/) for every
+setting.
+
+TeamsControl needs Accessibility permission.
+
+## Teams local API (optional)
+
+With Teams' third-party API on, toggles need no keystroke or focus change; otherwise TeamsControl sends
+Cmd+Shift+M and, if that does not register, clicks the button. To turn the API on, put
+`{"thirdPartyDevices/thirdPartyDevicesManagerEnabled": true}` in
+`~/Library/Containers/com.microsoft.teams2/Data/Library/Application Support/Microsoft/MSTeams/configuration.json`,
+restart Teams, join a call and approve TeamsControl. A pairing made by the Hammerspoon 1 spoon does not carry
+over.
+
+## Credits
+
+The button lookup is adapted from [RobvH/teams-mac-hotkeys](https://github.com/RobvH/teams-mac-hotkeys). The API
+client follows [asp55/MSTeams.spoon2](https://github.com/asp55/MSTeams.spoon2) (MIT, © 2026 asp55).
+
+## Develop
+
+`mise run test` type-checks and tests against [hs2-mock](https://github.com/hugoh/hs2-mock). To run the
+working copy: `hs.spoons.load("TeamsControl", { path: "~/Code/hugoh/TeamsControl.spoon2" })`.
