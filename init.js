@@ -1,5 +1,6 @@
 // @ts-check
 const { name } = require("./spoon.json");
+const { applySettings, createLog } = require("./lib/vendor/hs2-kit.js");
 const { createApi } = require("./lib/api.js");
 const { createMenubar } = require("./lib/menubar.js");
 const { createUi } = require("./lib/ui.js");
@@ -22,12 +23,7 @@ const SETTINGS = [
 /** Added to activationTimeout: how long a whole toggle may take. */
 const DEADLINE_MARGIN = 3;
 
-const log = {
-  debug: (/** @type {string} */ text) => console.debug(`[${name}] ${text}`),
-  info: (/** @type {string} */ text) => console.info(`[${name}] ${text}`),
-  warn: (/** @type {string} */ text) => console.warn(`[${name}] ${text}`),
-  error: (/** @type {string} */ text) => console.error(`[${name}] ${text}`),
-};
+const log = createLog(name);
 
 let teamsRunning = false;
 let watching = false;
@@ -76,13 +72,7 @@ const TeamsControl = {
    * @param {object} options
    */
   configure(options) {
-    for (const [key, value] of Object.entries(options)) {
-      if (!SETTINGS.includes(key)) {
-        throw new Error(`${name}: unknown setting '${key}'`);
-      }
-      Object.assign(TeamsControl, { [key]: value });
-    }
-    return TeamsControl;
+    return applySettings(TeamsControl, SETTINGS, options, name);
   },
 
   /**
