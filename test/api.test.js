@@ -50,7 +50,7 @@ test("takes a Success response as confirmation", async (t) => {
 for (const [why, fail] of [
   ["rejects it", (s) => s.send({ response: "Not allowed", requestId: 1 })],
   ["drops the connection", (s) => s.socket().remoteClose()],
-  ["does not answer", (s) => s.ctl.advance(s.spoon.apiConfirmTimeout)],
+  ["does not answer", (s) => s.ctl.advance(2 * s.spoon.apiConfirmTimeout)],
 ]) {
   test(`falls back to the keystroke when Teams ${why}`, async (t) => {
     const s = setup(t);
@@ -62,6 +62,20 @@ for (const [why, fail] of [
     assert.equal(s.ctl.keystrokes.length, 1);
   });
 }
+
+test("asks for the state before the keystroke, and does not toggle twice when Teams was slow", async (t) => {
+  const s = setup(t);
+  s.ready();
+  const toggle = await s.toggle();
+  await s.ctl.advance(s.spoon.apiConfirmTimeout);
+  assert.deepEqual(s.actions(), ["toggle-mute", "query-state"]);
+  s.update(CAN, { ...STATE, isMuted: true });
+  await s.ctl.flush();
+  assert.equal(toggle.done, true);
+  assert.equal(s.lastAlert(), "🔶 Teams Muted");
+  await s.ctl.advance(2);
+  assert.equal(s.ctl.keystrokes.length, 0);
+});
 
 test("uses the keystroke when Teams reports no meeting", async (t) => {
   const s = setup(t);
