@@ -11,7 +11,6 @@ export interface Settings {
   apiConfirmTimeout: number;
   apiMaxRetries: number;
   verbose: boolean;
-  version?: string;
 }
 
 export interface Log {
