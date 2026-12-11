@@ -75,8 +75,9 @@ function setup(t) {
   /** Long enough for the keystroke phase to give up. */
   const keystrokePhase = () => ctl.advance(0.55);
 
-  /** The live menu bar item, or undefined. */
-  const bar = () => ctl.menubarItems.find((record) => !record.destroyed);
+  /** The shown menu bar item, or undefined. */
+  const bar = () =>
+    ctl.menubarItems.find((record) => !record.destroyed && record.visible);
   const tick = () => ctl.advance(spoon.menubarPollInterval);
   const socket = () => ctl.websockets.at(-1);
   const send = (message) => socket().message(JSON.stringify(message));

@@ -24,6 +24,26 @@ test("follows a mute made in Teams, re-reading the same button", async (t) => {
   assert.equal(s.walks.count, 1);
 });
 
+test("keeps one menu bar item while Teams runs, so its place holds", async (t) => {
+  const s = setup(t);
+  s.mic.isInUse = false;
+  s.spoon.start();
+  s.ctl.launch({ bundleID: TEAMS, allWindows: [s.makeWindow("Mute mic")] });
+  const created = [...s.ctl.menubarItems];
+  assert.equal(created.length, 1);
+  for (let i = 0; i < 2; i++) {
+    s.mic.isInUse = true;
+    await s.tick();
+    assert.ok(s.bar());
+    s.mic.isInUse = false;
+    await s.tick();
+    assert.equal(s.bar(), undefined);
+  }
+  assert.deepEqual(s.ctl.menubarItems, created);
+  s.ctl.quit(TEAMS);
+  assert.equal(created[0].destroyed, true);
+});
+
 test("can leave out the dot", (t) => {
   const s = setup(t);
   s.inCall("Mute mic");
