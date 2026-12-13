@@ -248,3 +248,26 @@ test("logs Teams starting and quitting once per change", (t) => {
   s.spoon.stop();
   assert.equal(count("Teams no longer running"), 1);
 });
+
+test("asks for the permission instead of sending a keystroke it may not post", async (t) => {
+  const s = setup(t);
+  s.ctl.eventPosting = false;
+  s.inFront(s.makeWindow("Mute mic"));
+  const toggle = await s.toggle();
+  assert.equal(s.ctl.keystrokes.length, 0);
+  assert.equal(s.ctl.eventPostingRequests, 1);
+  assert.equal(
+    s.lastAlert(),
+    "🛑 Allow Hammerspoon to send keystrokes, then restart it",
+  );
+  assert.equal(toggle.done, true);
+});
+
+test("toggles through the API without the keystroke permission", async (t) => {
+  const s = setup(t);
+  s.ctl.eventPosting = false;
+  s.ready();
+  s.spoon.toggleMute();
+  assert.equal(s.actions().at(-1), "toggle-mute");
+  assert.equal(s.ctl.eventPostingRequests, 0);
+});
