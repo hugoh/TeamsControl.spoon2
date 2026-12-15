@@ -18,7 +18,7 @@ test("connects while Teams runs, with the saved token encoded", (t) => {
 test("does not connect when useApi is off", (t) => {
   const s = setup(t);
   s.runTeams();
-  s.spoon.configure({ useApi: false }).start();
+  Object.assign(s.spoon, { useApi: false }).start();
   assert.equal(s.ctl.websockets.length, 0);
 });
 
@@ -136,7 +136,7 @@ test("asks once for a meeting state that did not come", (t) => {
 test("retries a refused connection, then gives up with one warning", async (t) => {
   const s = setup(t);
   s.runTeams();
-  s.spoon.configure({ apiMaxRetries: 2 }).start();
+  Object.assign(s.spoon, { apiMaxRetries: 2 }).start();
   for (let attempt = 0; attempt < 3; attempt++) {
     s.socket().error("refused");
     await s.ctl.advance(s.spoon.apiRetryInterval);
@@ -150,7 +150,7 @@ test("retries a refused connection, then gives up with one warning", async (t) =
 test("forgives earlier failures once connected", async (t) => {
   const s = setup(t);
   s.runTeams();
-  s.spoon.configure({ apiMaxRetries: 1 }).start();
+  Object.assign(s.spoon, { apiMaxRetries: 1 }).start();
   s.socket().error("refused");
   await s.ctl.advance(s.spoon.apiRetryInterval);
   s.socket().open();

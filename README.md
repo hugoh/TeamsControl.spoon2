@@ -11,10 +11,17 @@ Download `TeamsControl.spoon2.zip` from the
 ## Configure
 
 ```js
-hs.spoons
-  .load("TeamsControl")
-  .start()
-  .bindHotkeys({ toggleMute: [["ctrl", "alt", "cmd"], "m"] });
+hs.spoons.use("TeamsControl", {
+  hotkeys: "default", // toggleMute on ctrl+alt+cmd+M
+  start: true,
+});
+
+// or, configured:
+hs.spoons.use("TeamsControl", {
+  config: { showMenubar: false },
+  hotkeys: { toggleMute: [["ctrl", "alt", "cmd"], "t"] },
+  start: true,
+});
 ```
 
 `toggleMute()` toggles the meeting microphone from any app and says in an alert whether it worked. It returns a

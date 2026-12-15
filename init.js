@@ -1,25 +1,10 @@
 // @ts-check
 const { name } = require("./spoon.json");
-const { applySettings, createLog } = require("./lib/vendor/hs2-kit.js");
+const { createLog } = require("./lib/vendor/hs2-kit.js");
 const { createApi } = require("./lib/api.js");
 const { createMenubar } = require("./lib/menubar.js");
 const { createUi } = require("./lib/ui.js");
 
-const SETTINGS = [
-  "teamsBundleID",
-  "activationTimeout",
-  "clickSettleDelay",
-  "clickSettleMaxRetries",
-  "showMenubar",
-  "menubarStatusDot",
-  "menubarPollInterval",
-  "useApi",
-  "apiPort",
-  "apiRetryInterval",
-  "apiMaxRetries",
-  "apiConfirmTimeout",
-  "verbose",
-];
 /** Added to activationTimeout: how long a whole toggle may take. */
 const DEADLINE_MARGIN = 3;
 
@@ -67,12 +52,9 @@ const TeamsControl = {
     toggleMute: () => void TeamsControl.toggleMute(),
   },
 
-  /**
-   * Sets any of the properties above.
-   * @param {object} options
-   */
-  configure(options) {
-    return applySettings(TeamsControl, SETTINGS, options, name);
+  /** The hotkeys that `hotkeys: "default"` binds. */
+  defaultHotkeys: {
+    toggleMute: [["ctrl", "alt", "cmd"], "m"],
   },
 
   /**

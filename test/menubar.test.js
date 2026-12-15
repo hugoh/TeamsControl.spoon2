@@ -47,7 +47,7 @@ test("keeps one menu bar item while Teams runs, so its place holds", async (t) =
 test("can leave out the dot", (t) => {
   const s = setup(t);
   s.inCall("Mute mic");
-  s.spoon.configure({ menubarStatusDot: false }).start();
+  Object.assign(s.spoon, { menubarStatusDot: false }).start();
   assert.equal(s.bar().item.title, null);
 });
 
@@ -144,7 +144,7 @@ test("polls only while Teams runs", async (t) => {
 test("showMenubar false shows nothing", (t) => {
   const s = setup(t);
   s.inCall("Mute mic");
-  s.spoon.configure({ showMenubar: false }).start();
+  Object.assign(s.spoon, { showMenubar: false }).start();
   assert.equal(s.bar(), undefined);
 });
 
