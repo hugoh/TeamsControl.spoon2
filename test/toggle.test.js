@@ -226,11 +226,14 @@ test("offers toggleMute as a bindable action", async (t) => {
   assert.equal(ctl.alerts[0], "Toggling Teams mute…");
 });
 
-test("configure() sets settings and rejects unknown ones", (t) => {
-  const { spoon } = setup(t);
-  assert.equal(spoon.configure({ activationTimeout: 9 }), spoon);
-  assert.equal(spoon.activationTimeout, 9);
-  assert.throws(() => spoon.configure({ nope: 1 }), /unknown setting 'nope'/);
+test("default hotkeys name only actions that exist, and bind", (t) => {
+  const { spoon, ctl } = setup(t);
+  assert.deepEqual(
+    Object.keys(spoon.defaultHotkeys).filter((a) => !(a in spoon.bindings)),
+    [],
+  );
+  spoon.bindHotkeys(spoon.defaultHotkeys);
+  assert.equal(ctl.hotkeys.length, Object.keys(spoon.defaultHotkeys).length);
 });
 
 test("logs Teams starting and quitting once per change", (t) => {

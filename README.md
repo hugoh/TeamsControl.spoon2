@@ -11,15 +11,22 @@ Download `TeamsControl.spoon2.zip` from the
 ## Configure
 
 ```js
-hs.spoons
-  .load("TeamsControl")
-  .start()
-  .bindHotkeys({ toggleMute: [["ctrl", "alt", "cmd"], "m"] });
+hs.spoons.use("TeamsControl", {
+  hotkeys: "default", // toggleMute on ctrl+alt+cmd+M
+  start: true,
+});
+
+// or, configured:
+hs.spoons.use("TeamsControl", {
+  config: { showMenubar: false },
+  hotkeys: { toggleMute: [["ctrl", "alt", "cmd"], "t"] },
+  start: true,
+});
 ```
 
 `toggleMute()` toggles the meeting microphone from any app and says in an alert whether it worked. It returns a
 Promise that settles with the toggle, so a launcher can show that it is busy. During calls a menu bar item shows
-the state; clicking it toggles. See the [API reference](https://teamscontrol-spoon2.larve.net/) for every
+the state; clicking it toggles. See the [API reference](https://teamscontrol-spoon2.larve.net/api/) for every
 setting.
 
 TeamsControl needs Hammerspoon 2 1.0.0-beta.6 or later and Accessibility permission. Without the Teams local API,
