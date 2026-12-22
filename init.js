@@ -5,8 +5,8 @@ const { createApi } = require("./lib/api.js");
 const { createMenubar } = require("./lib/menubar.js");
 const { createUi } = require("./lib/ui.js");
 
-/** Added to activationTimeout: how long a whole toggle may take. */
-const DEADLINE_MARGIN = 3;
+/** Seconds a toggle may take on top of the waits its settings allow. */
+const DEADLINE_MARGIN = 1;
 
 const log = createLog(name);
 
@@ -28,13 +28,19 @@ const TeamsControl = {
   clickSettleDelay: 0.05,
   /** Checks before retrying by click, and again before giving up. */
   clickSettleMaxRetries: 10,
-  /** Show a menu bar indicator during calls; clicking it toggles mute. */
+  /**
+   * Show a menu bar indicator during calls; clicking it toggles mute. Read by
+   * `start()` and when Teams launches.
+   */
   showMenubar: true,
   /** Show a green or yellow dot next to the indicator. */
   menubarStatusDot: true,
-  /** Seconds between refreshes of the indicator. */
+  /** Seconds between refreshes of the indicator. Read when it starts. */
   menubarPollInterval: 1,
-  /** Use Teams' local API when it is available. */
+  /**
+   * Use Teams' local API when it is available. Read by `start()` and when Teams
+   * launches.
+   */
   useApi: true,
   /** Port of Teams' local API. */
   apiPort: 8124,
@@ -110,11 +116,25 @@ function currentMuted() {
   return api.muted() ?? ui.muted(teams);
 }
 
+/** The longest a toggle can take: the API, the keystroke, then the click. */
+function toggleDeadline() {
+  const settling =
+    (TeamsControl.clickSettleMaxRetries + 2) * TeamsControl.clickSettleDelay;
+  return (
+    2 * TeamsControl.apiConfirmTimeout +
+    2 * settling +
+    TeamsControl.activationTimeout +
+    DEADLINE_MARGIN
+  );
+}
+
 /** @param {Function} settled */
 function toggle(settled) {
-  const teams = hs.application.matchingBundleID(TeamsControl.teamsBundleID);
-  const previous = hs.application.frontmost();
-  const deadline = TeamsControl.activationTimeout + DEADLINE_MARGIN;
+  const deadline = toggleDeadline();
+  /** @type {HSApplication | null} */
+  let previous = null;
+  /** @type {HSTimer | null} */
+  let deadman = null;
   let activatedTeams = false;
   /** @type {HSUIAlert | null} */
   let progress = null;
@@ -129,25 +149,26 @@ function toggle(settled) {
     progress = alert(text, deadline);
   };
 
+  // A late callback may outlive its toggle, and must not end the next one.
   const finish = () => {
+    if (abort !== finish) return false;
     abort = null;
-    deadman.stop();
+    deadman?.stop();
     api.cancelToggle();
     ui.cancel();
     progress?.close();
     if (activatedTeams) previous?.activate();
     menubar.refresh();
     settled();
+    return true;
   };
   /** @param {string} message */
   const fail = (message) => {
-    finish();
-    alert(`🛑 ${message}`, 2);
+    if (finish()) alert(`🛑 ${message}`, 2);
   };
   /** @param {boolean} muted */
   const succeed = (muted) => {
-    finish();
-    alert(muted ? "🔶 Teams Muted" : "🎤 Teams Unmuted", 1);
+    if (finish()) alert(muted ? "🔶 Teams Muted" : "🎤 Teams Unmuted", 1);
   };
   /** @param {unknown} error */
   const crash = (error) => {
@@ -155,14 +176,11 @@ function toggle(settled) {
     fail("Mute toggle failed");
   };
 
-  const deadman = hs.timer.doAfter(deadline, () =>
-    fail("Mute toggle timed out"),
-  );
-  abort = finish;
-
-  const viaUi = () => {
+  /** @param {boolean} [wasMuted] the state before an API toggle that may have worked */
+  const viaUi = (wasMuted) => {
     try {
-      ui.toggle(teams, {
+      const teams = hs.application.matchingBundleID(TeamsControl.teamsBundleID);
+      ui.toggle(teams, wasMuted, {
         progress: showProgress,
         activated: () => {
           activatedTeams = true;
@@ -177,7 +195,10 @@ function toggle(settled) {
     }
   };
 
+  abort = finish;
   try {
+    previous = hs.application.frontmost();
+    deadman = hs.timer.doAfter(deadline, () => fail("Mute toggle timed out"));
     showProgress("Toggling Teams mute…");
     const useApi = api.canToggle();
     log.info(`toggling mute via ${useApi ? "the API" : "the keystroke"}`);
