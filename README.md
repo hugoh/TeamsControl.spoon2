@@ -4,11 +4,32 @@ A [Hammerspoon 2](https://github.com/Hammerspoon/Hammerspoon2) Spoon. Toggle the
 
 ## Install
 
-Download `TeamsControl.spoon2.zip` from the
-[latest release](https://github.com/hugoh/TeamsControl.spoon2/releases/latest), unzip it, and double-click
-`TeamsControl.spoon2`.
+Add this to your Hammerspoon 2 config:
+
+```js
+hs.spoons.use("TeamsControl", {
+  source:
+    "https://github.com/hugoh/TeamsControl.spoon2/releases/latest/download/TeamsControl.spoon2.zip",
+  hotkeys: "default", // toggleMute on ctrl+alt+cmd+M
+  start: true,
+});
+```
+
+The first time it runs, it downloads and installs the Spoon in the background, with a notification when it is ready.
+After that it loads the installed copy.
+
+- **Update**: run `hs.spoons.update("TeamsControl")` in the console, then reload your config.
+- **Pin a version**: use a [release](https://github.com/hugoh/TeamsControl.spoon2/releases)'s own zip URL as `source`, and
+  its SHA-256, shown on the release page, as `sha256`.
+- **Install by hand**: download `TeamsControl.spoon2.zip` from the
+  [latest release](https://github.com/hugoh/TeamsControl.spoon2/releases/latest), unzip it, and double-click
+  `TeamsControl.spoon2`. `source` is then not needed, but `hs.spoons.update()` can't update it.
+
+Use the release zip, not `source: "hugoh/TeamsControl.spoon2"`: the repository is not a ready-to-run Spoon.
 
 ## Configure
+
+The examples below leave out `source`: add their options to the `hs.spoons.use()` call above rather than calling it twice.
 
 ```js
 hs.spoons.use("TeamsControl", {
