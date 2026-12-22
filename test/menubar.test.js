@@ -180,3 +180,12 @@ test("logs a failed refresh and keeps polling", async (t) => {
   await s.tick();
   assert.equal(s.bar().icon.name, MUTED_MIC);
 });
+
+test("removes the dot when it is turned off", async (t) => {
+  const s = setup(t);
+  s.inCall("Mute mic");
+  s.spoon.start();
+  s.spoon.menubarStatusDot = false;
+  await s.tick();
+  assert.equal(s.bar().item.title, "");
+});

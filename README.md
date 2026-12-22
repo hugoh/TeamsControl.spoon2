@@ -33,6 +33,9 @@ TeamsControl needs Hammerspoon 2 1.0.0-beta.6 or later and Accessibility permiss
 it also needs permission to send keystrokes, which it asks for on the first toggle; restart Hammerspoon after
 allowing it.
 
+Without the API, Teams must be in English: the mute button is found by its label. In any other language,
+TeamsControl reports "No active Teams call".
+
 ## Teams local API (optional)
 
 With Teams' third-party API on, toggles need no keystroke or focus change; otherwise TeamsControl sends

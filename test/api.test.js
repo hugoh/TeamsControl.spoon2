@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { setup, TEAMS, MIC, MUTED_MIC } = require("./helpers.js");
+const { setup, TEAMS, OTHER, MIC, MUTED_MIC } = require("./helpers.js");
 
 const TOKEN = "TeamsControl.apiToken";
 const STATE = { isMuted: false, isInMeeting: true };
@@ -190,4 +190,66 @@ test("logs what goes wrong in a socket callback instead of throwing", (t) => {
   assert.match(s.logged("error")[0], /boom/);
   s.socket().message("not json");
   assert.match(s.logged("warn")[0], /not json/);
+});
+
+test("toggles back correctly before Teams pushes its new state", async (t) => {
+  const s = setup(t);
+  s.ready();
+  await s.toggle();
+  s.send({ response: "Success", requestId: 1 });
+  await s.toggle();
+  s.send({ response: "Success", requestId: 2 });
+  assert.equal(s.lastAlert(), "🎤 Teams Unmuted");
+});
+
+/** A toggle whose connection drops, with the button then reading `label`. */
+async function dropped(t, label) {
+  const s = setup(t);
+  const window = s.makeWindow("Mute mic");
+  s.ctl.activate(OTHER);
+  s.runTeams(window);
+  s.spoon.start();
+  s.socket().open();
+  s.update(CAN, STATE);
+  await s.toggle();
+  window.buttons[0].elementDescription = label;
+  s.socket().remoteClose();
+  await s.ctl.advance(0.05);
+  return { ...s, window };
+}
+
+test("does not undo an API toggle that worked unconfirmed", async (t) => {
+  const s = await dropped(t, "Unmute mic");
+  s.ctl.activate(TEAMS);
+  await s.ctl.advance(0.05);
+  assert.equal(s.lastAlert(), "🔶 Teams Muted");
+  assert.equal(s.ctl.keystrokes.length, 0);
+});
+
+test("does not take a frozen label for an API toggle that worked", async (t) => {
+  const s = await dropped(t, "Unmute mic");
+  assert.equal(s.lastAlert(), "Toggling Teams mute…");
+  s.window.buttons[0].elementDescription = "Mute mic";
+  s.ctl.activate(TEAMS);
+  await s.ctl.advance(0.05);
+  assert.equal(s.ctl.keystrokes.length, 1);
+});
+
+test("keeps the token of an unparsable message out of the log", (t) => {
+  const s = setup(t);
+  s.connect();
+  s.socket().message('{"tokenRefresh":"s3cret"');
+  s.socket().message('{"tokenRefresh":"s3cr');
+  const logged = s.logged("warn").join("\n");
+  assert.match(logged, /<redacted>/);
+  assert.doesNotMatch(logged, /s3cr/);
+});
+
+test("pairs again after a pairing that was not completed", (t) => {
+  const s = setup(t);
+  s.connect();
+  s.update({ canPair: true }, {});
+  s.send({ response: "Pairing response resulted in no action" });
+  s.update({ canPair: true }, {});
+  assert.deepEqual(s.actions(), ["pair", "pair"]);
 });

@@ -274,3 +274,92 @@ test("toggles through the API without the keystroke permission", async (t) => {
   assert.equal(s.actions().at(-1), "toggle-mute");
   assert.equal(s.ctl.eventPostingRequests, 0);
 });
+
+test("clicks the main window's button when the compact view closes on activation", async (t) => {
+  const s = setup(t);
+  const main = s.makeWindow("Mute mic");
+  const compact = s.makeWindow("Mute mic", { isStandard: false });
+  compact.buttons[0].position = { x: 900, y: 10 };
+  s.ctl.activate(OTHER);
+  const app = s.runTeams(main, compact);
+  await s.toggle();
+  await s.keystrokePhase();
+  app.allWindows = [main];
+  s.ctl.activate(TEAMS);
+  await s.ctl.advance(1);
+  assert.deepEqual(s.ctl.clicks, [{ x: 123, y: 223 }]);
+});
+
+for (const [how, settle] of [
+  ["rejects", (launch) => launch.reject(new Error("late"))],
+  ["resolves to false", (launch) => launch.resolve(false)],
+]) {
+  test(`an activation that ${how} late leaves the next toggle alone`, async (t) => {
+    const s = background(t);
+    const launch = Promise.withResolvers();
+    s.hs.application.launchOrFocus = () => launch.promise;
+    await s.toggle();
+    await s.keystrokePhase();
+    await s.ctl.advance(s.spoon.activationTimeout);
+    assert.equal(s.lastAlert(), "🛑 Teams did not activate in time");
+    const next = await s.toggle();
+    settle(launch);
+    await s.ctl.flush();
+    assert.equal(next.done, false);
+    s.label().elementDescription = "Unmute mic";
+    await s.ctl.advance(0.1);
+    assert.equal(next.done, true);
+    assert.equal(s.lastAlert(), "🔶 Teams Muted");
+  });
+}
+
+test("fails at once when Teams cannot be activated", async (t) => {
+  const s = background(t);
+  s.hs.application.launchOrFocus = () => Promise.resolve(false);
+  const toggle = await s.toggle();
+  await s.keystrokePhase();
+  assert.equal(toggle.done, true);
+  assert.equal(s.lastAlert(), "🛑 Teams could not be activated");
+});
+
+test("reports an activation that fails with an error", async (t) => {
+  const s = background(t);
+  s.hs.application.launchOrFocus = () => Promise.reject(new Error("boom"));
+  const toggle = await s.toggle();
+  await s.keystrokePhase();
+  assert.equal(toggle.done, true);
+  assert.equal(s.lastAlert(), "🛑 Mute toggle failed");
+});
+
+test("does not launch Teams again when it quits mid-toggle", async (t) => {
+  const s = background(t);
+  const toggle = await s.toggle();
+  s.ctl.quit(TEAMS);
+  await s.keystrokePhase();
+  assert.deepEqual(s.ctl.launched, []);
+  assert.equal(toggle.done, true);
+  assert.equal(s.lastAlert(), "🛑 No active Teams call");
+});
+
+test("does not reject when Hammerspoon throws at the start", async (t) => {
+  const s = setup(t);
+  const { frontmost } = s.hs.application;
+  s.hs.application.frontmost = () => {
+    throw new Error("boom");
+  };
+  await s.spoon.toggleMute();
+  assert.equal(s.lastAlert(), "🛑 Mute toggle failed");
+  s.hs.application.frontmost = frontmost;
+  s.inFront(s.makeWindow("Mute mic"));
+  await s.toggle();
+  assert.equal(s.ctl.keystrokes.length, 1);
+});
+
+test("gives slower settle settings the time they ask for", async (t) => {
+  const s = setup(t);
+  s.inFront(s.makeWindow("Mute mic"));
+  Object.assign(s.spoon, { clickSettleDelay: 1, activationTimeout: 1 });
+  await s.toggle();
+  await s.ctl.advance(60);
+  assert.equal(s.lastAlert(), "🛑 STILL UNMUTED");
+});
