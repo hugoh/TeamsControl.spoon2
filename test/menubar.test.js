@@ -31,6 +31,7 @@ test("keeps one menu bar item while Teams runs, so its place holds", async (t) =
   s.ctl.launch({ bundleID: TEAMS, allWindows: [s.makeWindow("Mute mic")] });
   const created = [...s.ctl.menubarItems];
   assert.equal(created.length, 1);
+  assert.equal(created[0].autosaveName, "TeamsControl");
   for (let i = 0; i < 2; i++) {
     s.mic.isInUse = true;
     await s.tick();
@@ -187,5 +188,5 @@ test("removes the dot when it is turned off", async (t) => {
   s.spoon.start();
   s.spoon.menubarStatusDot = false;
   await s.tick();
-  assert.equal(s.bar().item.title, "");
+  assert.equal(s.bar().item.title, null);
 });
