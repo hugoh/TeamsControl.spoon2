@@ -50,7 +50,7 @@ Promise that settles with the toggle, so a launcher can show that it is busy. Du
 the state; clicking it toggles. See the [API reference](https://teamscontrol-spoon2.larve.net/api/) for every
 setting.
 
-TeamsControl needs Hammerspoon 2 1.0.0-beta.6 or later and Accessibility permission. Without the Teams local API,
+TeamsControl needs Hammerspoon 2 2.0.0 or later and Accessibility permission. Without the Teams local API,
 it also needs permission to send keystrokes, which it asks for on the first toggle; restart Hammerspoon after
 allowing it.
 
